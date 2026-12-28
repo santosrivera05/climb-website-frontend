@@ -15,8 +15,6 @@ const Register = () => {
     const [firstName, setFirstName] = useState('');
     const [lastName, setLastName] = useState('');
 
-    const [membership, setMembership] = useState(null);
-
     const [email, setEmail] = useState('');
     const [validName, setValidName] = useState(false);
     const [emailFocus, setEmailFocus] = useState(false);
@@ -33,7 +31,6 @@ const Register = () => {
 
     const [showPassword, setShowPassword] = useState(false);
 
-    const [OTP, setOTP] = useState('');
     const navigate = useNavigate();
 
     useEffect(() => {
@@ -63,33 +60,16 @@ const Register = () => {
             return;
         }
 
-        if (email) {
-            const OTP = Math.floor(Math.random() * 9000 + 1000); // Generate a random 4-digit OTP
-            // console.log(`OTP for ${email} is: ${OTP}`);
-            setOTP(OTP);
-        
         try {
-            const response = await axios.post(`${import.meta.env.VITE_BACKEND_URL}/send-recovery-email`, // might cause a bug
-                JSON.stringify({
-                    recipient_email: email,
-                    pwd,
-                    firstName,
-                    OTP
-                }),
-                {
-                    headers: { 'Content-Type': 'application/json' },
-                    withCredentials: true
-                }
-            );
+            await axios.post(`${import.meta.env.VITE_BACKEND_URL}/send-code`, { email, purpose: 'register' });
 
             //clear state and controlled inputs
             setEmail('');
             setFirstName('');
             setLastName('');
-            setMembership(null);
             setPwd('');
             setMatchPwd('');
-            navigate('/otp', { state: {email, pwd, firstName, lastName, membership, OTP}});
+            navigate('/otp', { state: {email, pwd, firstName, lastName}});
         } catch (err) {
             if (!err?.response) {
                 setErrMsg('No Server Response');
@@ -99,7 +79,6 @@ const Register = () => {
                 setErrMsg(err.response?.data?.message || 'Registration Failed');
             }
             errRef.current.focus();
-        }
         }
     }
 
@@ -263,46 +242,13 @@ const Register = () => {
               </p>
             </div>
 
-            {/* Movement Member? */}
-            <div>
-              <label className="block staatliches text-2xl text-black mb-2">
-                Do You Have a Movement Gyms Membership?
-              </label>
-              <div className="flex gap-6 mt-2">
-                <label className="flex items-center gap-2">
-                  <input
-                    type="radio"
-                    name="membership"
-                    value="Yes"
-                    checked={membership === 1}
-                    onChange={() => setMembership(1)}
-                    required
-                    className="accent-blue-500"
-                  />
-                  Yes
-                </label>
-                <label className="flex items-center gap-2">
-                  <input
-                    type="radio"
-                    name="membership"
-                    value="No"
-                    checked={membership === 0}
-                    onChange={() => setMembership(0)}
-                    required
-                    className="accent-blue-500"
-                  />
-                  No
-                </label>
-              </div>
-            </div>
-
             {/* Submit Button */}
             <div>
               <button
                 type="submit"
-                disabled={!validName || !validPwd || !validMatch || firstName === '' || lastName === '' || membership === null}
+                disabled={!validName || !validPwd || !validMatch || firstName === '' || lastName === ''}
                 className={`flex w-full justify-center rounded-md px-3 py-1.5 text-2xl staatliches ${
-                  validName && validPwd && validMatch && firstName !== '' && lastName !== '' && membership !== null
+                  validName && validPwd && validMatch && firstName !== '' && lastName !== ''
                     ? "bg-blue-500 text-white hover:bg-blue-400"
                     : "bg-gray-300 text-gray-500 cursor-not-allowed"
                 }`}

@@ -8,16 +8,14 @@ function Exec() {
     const axiosPrivate = useAxiosPrivate();
 
     useEffect(() => {
-        fetch(`${import.meta.env.VITE_BACKEND_URL}/users`)
-            .then(res => res.json())
-            .then(data => setData(data))
+        axiosPrivate.get(`${import.meta.env.VITE_BACKEND_URL}/users`)
+            .then(res => setData(res.data))
             .catch(err => console.log(err));
     }, []);
 
     useEffect(() => {
-        fetch(`${import.meta.env.VITE_BACKEND_URL}/check-ins`)
-            .then(res => res.json())
-            .then(data => setCheckInData(data))
+        axiosPrivate.get(`${import.meta.env.VITE_BACKEND_URL}/check-ins`)
+            .then(res => setCheckInData(res.data))
             .catch(err => console.log(err));
     }, []);
 
@@ -28,9 +26,8 @@ function Exec() {
     );
 
     // Get row color based on pass count
-    const getRowStyle = (passes, membership, dues) => {
+    const getRowStyle = (passes, dues) => {
         if (dues === 0) return { border: '2px solid red', background: '#ff7878' };
-        if (membership === 1) return { border: '2px solid blue', background: '#49c6f0ff' };
         if (passes === 0) return { border: '2px solid red', background: '#ff7878' };
         if (passes === 1) return { border: '2px solid orange', background: '#f2fa7f'};
         if (passes >= 2) return { border: '2px solid green', background: '#6ef07b'};
@@ -51,13 +48,12 @@ function Exec() {
         });
     };
 
-    const handlePassUse = async (firstName, lastName, email, membership) => {
+    const handlePassUse = async (firstName, lastName, email) => {
 
         try {
             const response = await axiosPrivate.post(`${import.meta.env.VITE_BACKEND_URL}/use-pass`, 
-                { firstName, lastName, email, membership });
+                { firstName, lastName, email });
             if (response.status === 200) {
-                if (membership === 0) {
                 setData(prevData =>
                     prevData.map(user =>
                         user.Email === email ?
@@ -65,13 +61,11 @@ function Exec() {
                     : user
                         )
                     );
-                }
             const newCheckIn = {
                 First: firstName,
                 Last: lastName,
                 Email: email,
-                DateTime: response.data.dateTime,
-                Membership: membership
+                DateTime: response.data.dateTime
             };
                 setCheckInData(prevData => [newCheckIn, ...prevData]);
             } else {
@@ -82,14 +76,11 @@ function Exec() {
         }
     };
 
-    const handleUndo = async (email, membership, dateTime) => {
-        console.log(email, membership, dateTime);
+    const handleUndo = async (email, dateTime) => {
         try {
             const response = await axiosPrivate.post(`${import.meta.env.VITE_BACKEND_URL}/undo-check-in`, 
-                { email, membership, dateTime });
+                { email, dateTime });
             if (response.status === 200) {
-                console.log(email, membership, dateTime);
-                if (membership === 0) {
                 setData(prevData =>
                     prevData.map(user =>
                         user.Email === email ?
@@ -97,7 +88,6 @@ function Exec() {
                     : user
                         )
                     );
-                }
 
                 // Remove check-in from the table
                 const deletedEmail = response.data.email;
@@ -136,29 +126,27 @@ function Exec() {
                 <th className="p-2">Email</th>
                 <th className="p-2">Passes</th>
                 <th className="p-2">Dues</th>
-                <th className="p-2">Member</th>
                 <th className="p-2">Actions</th>
             </tr>
             </thead>
             <tbody>
             {filteredData.map((d, i) => (
-                <tr key={i} style={getRowStyle(d.Passes, d.Membership, d.Dues)}>
+                <tr key={i} style={getRowStyle(d.Passes, d.Dues)}>
                 <td className="p-2">{d.Last}, {d.First}</td>
                 <td className="p-2">{d.Email}</td>
                 <td className="p-2">{d.Passes}</td>
                 <td className="p-2">{d.Dues === 1 ? "Yes" : "No"}</td>
-                <td className="p-2">{d.Membership === 1 ? "Yes" : "No"}</td>
                 <td className="p-2">
                     <button
                     className={`px-3 py-1 rounded text-white 
-                        ${d.Dues === 0 || (d.Membership === 0 && d.Passes === 0)
+                        ${d.Dues === 0 || d.Passes === 0
                         ? "bg-gray-400 cursor-not-allowed" 
                         : "bg-red-600 hover:bg-red-700"
                         }`}
-                    onClick={() => handlePassUse(d.First, d.Last, d.Email, d.Membership)}
-                    disabled={d.Dues === 0 || (d.Membership === 0 && d.Passes === 0)}
+                    onClick={() => handlePassUse(d.First, d.Last, d.Email)}
+                    disabled={d.Dues === 0 || d.Passes === 0}
                     >
-                    { d.Membership === 1 ? "Check In" : "Use Pass" }
+                    Use Pass
                     </button>
                 </td>
                 </tr>
@@ -177,7 +165,6 @@ function Exec() {
                 <th className="p-2">Date</th>
                 <th className="p-2">Name</th>
                 <th className="p-2">Email</th>
-                <th className="p-2">Membership</th>
                 <th className="p-2">Actions</th>
             </tr>
             </thead>
@@ -187,11 +174,10 @@ function Exec() {
                 <td className="p-2">{formatDateTime(d.DateTime)}</td>
                 <td className="p-2">{d.Last}, {d.First}</td>
                 <td className="p-2">{d.Email}</td>
-                <td className="p-2">{d.Membership === 1 ? "Yes" : "No"}</td>
                 <td className="p-2">
                     <button
                     className={'px-3 py-1 rounded text-white bg-red-600 hover:bg-red-700'}
-                    onClick={() => handleUndo(d.Email, d.Membership, d.DateTime)}
+                    onClick={() => handleUndo(d.Email, d.DateTime)}
                     >
                     Undo
                     </button>

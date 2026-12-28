@@ -1,124 +1,15 @@
 import { useState } from 'react';
-import { format, addWeeks, subWeeks, startOfWeek, addDays, isSameDay } from 'date-fns';
+import { format, addWeeks, subWeeks, startOfWeek, addDays } from 'date-fns';
+import useCalendarEvents from '../hooks/useCalendarEvents';
 
 const Calendar = () => {
   const [currentWeek, setCurrentWeek] = useState(new Date());
 
-  // Example events (replace with your own or fetch from backend)
-  const events = [
-    {
-      date: new Date(2026, 8, 11), // Sept 11 2026
-      title: 'INVOLVEMENT FAIR',
-      location: '@DEPAUL QUAD',
-      time: '1:00PM-4:00PM',
-    },
-    {
-      date: new Date(2026, 8, 18), // Sep 18 2026
-      title: 'CLUB MEETING',
-      location: '@LP',
-      time: '1:00PM-4:00PM',
-    },
-    {
-      date: new Date(2026, 8, 23), // Sep 23 2026
-      title: 'CLUB MEETING',
-      location: '@WRIG',
-      time: '6:00PM-9:00PM',
-    },
-    {
-      date: new Date(2026, 8, 25), // Sep 25 2026
-      title: 'CLUB MEETING',
-      location: '@LP',
-      time: '1:00PM-4:00PM',
-    },
-    {
-      date: new Date(2026, 8, 30), // Sep 30 2026
-      title: 'CLUB MEETING',
-      location: '@LP',
-      time: '6:00PM-9:00PM',
-    },
-    {
-      date: new Date(2026, 9, 2), // Oct 2 2026
-      title: 'CLUB MEETING',
-      location: '@WRIG',
-      time: '1:00PM-4:00PM',
-    },
-    {
-      date: new Date(2026, 9, 7), // Oct 7 2026
-      title: 'CLUB MEETING',
-      location: '@WRIG',
-      time: '6:00PM-9:00PM',
-    },
-    {
-      date: new Date(2026, 9, 9), // Oct 9 2026
-      title: 'CLUB MEETING',
-      location: '@LP',
-      time: '1:00PM-4:00PM',
-    },
-    {
-      date: new Date(2026, 9, 14), // Oct 14 2026
-      title: 'CLUB MEETING',
-      location: '@WRIG',
-      time: '6:00PM-9:00PM',
-    },
-    {
-      date: new Date(2026, 9, 16), // Oct 16 2026
-      title: 'CLUB MEETING',
-      location: '@LP',
-      time: '1:00PM-4:00PM',
-    },
-    {
-      date: new Date(2026, 9, 21), // Oct 21 2026
-      title: 'CLUB MEETING',
-      location: '@LP',
-      time: '6:00PM-9:00PM',
-    },
-    {
-      date: new Date(2026, 9, 23), // Oct 23 2026
-      title: 'CLUB MEETING',
-      location: '@WRIG',
-      time: '1:00PM-4:00PM',
-    },
-    {
-      date: new Date(2026, 9, 28), // Oct 28 2026
-      title: 'CLUB MEETING',
-      location: '@WRIG',
-      time: '6:00PM-9:00PM',
-    },
-    {
-      date: new Date(2026, 9, 30), // Oct 30 2026
-      title: 'CLUB MEETING',
-      location: '@LP',
-      time: '1:00PM-4:00PM',
-    },
-    {
-      date: new Date(2026, 10, 4), // Nov 4 2026
-      title: 'CLUB MEETING',
-      location: '@WRIG',
-      time: '6:00PM-9:00PM',
-    },
-    {
-      date: new Date(2026, 10, 6), // Nov 6 2026
-      title: 'CLUB MEETING',
-      location: '@LP',
-      time: '1:00PM-4:00PM',
-    },
-    {
-      date: new Date(2026, 10, 11), // Nov 11 2026
-      title: 'CLUB MEETING',
-      location: '@LP',
-      time: '6:00PM-9:00PM',
-    },
-    {
-      date: new Date(2026, 10, 13), // Nov 13 2026
-      title: 'CLUB MEETING',
-      location: '@WRIG',
-      time: '1:00PM-4:00PM',
-    }
-  ];
-
   const start = startOfWeek(currentWeek, { weekStartsOn: 0 }); // Sunday start
 
   const days = Array.from({ length: 7 }).map((_, i) => addDays(start, i));
+
+  const { events, error } = useCalendarEvents(start);
 
   return (
     <div className="bg-[#EEFCFF] p-6 staatliches text-[#011638] min-h-screen">
@@ -146,6 +37,8 @@ const Calendar = () => {
         </button>
       </div>
 
+      {error && <p className="text-center text-2xl text-[#D7263D] mb-4">{error}</p>}
+
       {/* Calendar grid */}
       <div className="overflow-x-auto">
         <div className="grid grid-cols-7 min-w-[950px] border-4 border-[#011638] min-h-96">
@@ -165,9 +58,9 @@ const Calendar = () => {
               {/* Events */}
               <div className="flex flex-col gap-4 text-lg lg:text-2xl">
                 {events
-                  .filter((event) => isSameDay(event.date, day))
-                  .map((event, idx) => (
-                    <div key={idx} className="bg-[#011638] text-white p-2 rounded">
+                  .filter((event) => event.date === format(day, 'yyyy-MM-dd'))
+                  .map((event) => (
+                    <div key={event.id} className="bg-[#011638] text-white p-2 rounded">
                       <p>{event.title}</p>
                       <p className="text-[#D7263D]">{event.location}</p>
                       <p>{event.time}</p>

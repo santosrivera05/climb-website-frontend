@@ -33,9 +33,7 @@ function Passes() {
         const stripe = await loadStripe(import.meta.env.VITE_STRIPE_PUBLISHABLE); // Stripe publishable key
 
         const response = await axiosPrivate.post(`${import.meta.env.VITE_BACKEND_URL}/purchase-passes`, {
-            email: auth?.user?.Email,
-            passes: passQuantity,
-            price: passQuantity *18 // Pass price set to $18 each
+            passes: Number(passQuantity) // the server sets the price
         });
 
         const session = await response.data;
@@ -53,10 +51,7 @@ function Passes() {
 
         const stripe = await loadStripe(import.meta.env.VITE_STRIPE_PUBLISHABLE); // Stripe publishable key
 
-        const response = await axiosPrivate.post(`${import.meta.env.VITE_BACKEND_URL}/purchase-dues`, {
-            email: auth?.user.Email,
-            price: 10
-        });
+        const response = await axiosPrivate.post(`${import.meta.env.VITE_BACKEND_URL}/purchase-dues`);
 
         const session = await response.data;
 

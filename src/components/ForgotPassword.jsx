@@ -5,25 +5,19 @@ import axios from '../api/axios';
 const ForgotPassword = () => {
 
     const [ email, setEmail ] = useState('');
-    const  [OTP, setOTP] = useState('');
     const navigate = useNavigate();
 
     const handleOTP = async (e) => {
         e.preventDefault();
 
         if (email) {
-            const OTP = Math.floor(Math.random() * 9000 + 1000); // Generate a random 4-digit OTP
-            // console.log(`OTP for ${email} is: ${OTP}`);
-            setOTP(OTP);
-
             try {
-                await axios.post(`${import.meta.env.VITE_BACKEND_URL}/send-recovery-email`, { OTP, recipient_email: email });
-                navigate('/otp', { state: { email, OTP } });
+                await axios.post(`${import.meta.env.VITE_BACKEND_URL}/send-code`, { email, purpose: 'reset' });
+                navigate('/otp', { state: { email } });
             } catch (err) {
-                console.error("Error sending OTP:", err.response?.data?.message || err.message);
-                alert("Failed to send OTP: " + (err.response?.data?.message || err.message));
+                console.error("Error sending code:", err.response?.data?.message || err.message);
+                alert("Failed to send code: " + (err.response?.data?.message || err.message));
             }
-            return;
         }
     } 
 

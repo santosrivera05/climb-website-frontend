@@ -2,16 +2,18 @@ import { useLocation, useNavigate, Link } from 'react-router-dom';
 import React, { useState, useRef } from 'react';
 import axios from '../api/axios';
 
+const CODE_LENGTH = 6;
+
 const OTP = () => {
 
     const navigate = useNavigate();
     const location = useLocation();
-    const { email, pwd, firstName, lastName, membership, OTP } = location.state || {};
+    const { email, pwd, firstName, lastName } = location.state || {};
     const [timerCount, setTimer] = useState(60); // Timer for OTP validity
     const [otpExpiry, setOtpExpiry] = useState(300); // 5 minutes (300 seconds) for OTP expiry
     const [otpExpired, setOtpExpired] = useState(false);
-    const [currentOTP, setCurrentOTP] = useState(OTP);
-    const [OTPinput, setOTPinput] = useState([0,0,0,0]);
+    const [sendCount, setSendCount] = useState(0); // restarts the expiry timer on resend
+    const [OTPinput, setOTPinput] = useState(Array(CODE_LENGTH).fill(''));
     const [disabled, setDisable] = useState(true);
     const [success, setSuccess] = useState(false);
 
@@ -21,60 +23,45 @@ const OTP = () => {
     function handleOTP() {
         if (disabled) return;
 
-        const newOTP = Math.floor(Math.random() * 9000 + 1000); // Generate a random 4-digit OTP
-            setCurrentOTP(newOTP);
-            // console.log(`OTP for ${email} is: ${currentOTP}`);
-
-
-        axios.post(`${import.meta.env.VITE_BACKEND_URL}/send-recovery-email`, {OTP: currentOTP, recipient_email: email})
+        const purpose = firstName ? 'register' : 'reset';
+        axios.post(`${import.meta.env.VITE_BACKEND_URL}/send-code`, { email, purpose })
         .then(() => {
             setDisable(true);
             setTimer(60);
             setOtpExpiry(300);
             setOtpExpired(false);
+            setOTPinput(Array(CODE_LENGTH).fill(''));
+            setSendCount((count) => count + 1);
         })
-        .catch(error => console.error(error));
+        .catch(error => alert(error.response?.data?.message || 'Could not send a new code'));
     }
 
-async function verifyOTP() { 
-    if (otpExpired) {
-        alert("OTP has expired. Please request a new one.");
-        return;
-    }
-    if (parseInt(OTPinput.join("")) === currentOTP) {
-        if(!firstName) {
-            navigate('/reset-password', { state: { email } });
+    async function verifyOTP() {
+        if (otpExpired) {
+            alert("OTP has expired. Please request a new one.");
             return;
-        } else {
-            try {
-                const response = await axios.post(`${import.meta.env.VITE_BACKEND_URL}/register`,
-                    JSON.stringify({
-                        email,
-                        pwd,
-                        firstName,
-                        lastName,
-                        membership
-                    }),
-                    {
-                        headers: { 'Content-Type': 'application/json' },
-                        withCredentials: true
-                    }
+        }
+        const code = OTPinput.join("");
+        if (code.length !== CODE_LENGTH) {
+            alert(`Enter all ${CODE_LENGTH} digits of your code`);
+            return;
+        }
+
+        try {
+            if (!firstName) {
+                const response = await axios.post(`${import.meta.env.VITE_BACKEND_URL}/verify-reset-code`, { email, code });
+                navigate('/reset-password', { state: { email, resetToken: response.data.resetToken } });
+            } else {
+                await axios.post(`${import.meta.env.VITE_BACKEND_URL}/register`,
+                    { email, pwd, firstName, lastName, code },
+                    { withCredentials: true }
                 );
-                
-                // Handle successful registration
-                console.log('Registration successful:', response.data);
                 setSuccess(true);
-                
-            } catch (error) {
-                console.error('Registration failed:', error);
-                alert('Registration failed: ' + (error.response?.data?.message || error.message));
             }
-            return; // Add return here to avoid the error alert below
+        } catch (error) {
+            alert(error.response?.data?.message || 'Verification failed: ' + error.message);
         }
     }
-    
-    alert("The code you have entered is not correct, try again or re-send the link");
-}
 
     // Handle OTP input change with auto-navigation
     const handleOTPChange = (value, index) => {
@@ -86,7 +73,7 @@ async function verifyOTP() {
         setOTPinput(newOTP);
         
         // Move to next input if value is entered and not the last input
-        if (value && index < 3) {
+        if (value && index < CODE_LENGTH - 1) {
             otpRefs.current[index + 1]?.focus();
         }
     };
@@ -131,7 +118,7 @@ async function verifyOTP() {
             });
         }, 1000);
         return () => clearInterval(expiryInterval);
-    }, [currentOTP]);
+    }, [sendCount]);
 
     const formatTime = (seconds) => {
         const mins = Math.floor(seconds / 60);
@@ -164,7 +151,7 @@ async function verifyOTP() {
           </h2>
 
           <p className="text-center text-gray-700 mb-2 staatliches tracking-wider">
-            We have sent a 4-digit code to <span className="semibold">{email}</span>.
+            We have sent a {CODE_LENGTH}-digit code to <span className="semibold">{email}</span>.
           </p>
 
           <p className="text-center text-2xl text-red-500 mb-2 staatliches tracking-wider">
@@ -186,8 +173,8 @@ async function verifyOTP() {
           )}
 
           {/* Enhanced OTP Inputs with Auto-Navigation */}
-          <div className="flex justify-center gap-4 mb-6">
-            {[0, 1, 2, 3].map((index) => (
+          <div className="flex justify-center gap-2 mb-6">
+            {Array.from({ length: CODE_LENGTH }, (_, index) => (
               <input
                 key={index}
                 ref={(el) => (otpRefs.current[index] = el)}
@@ -196,7 +183,7 @@ async function verifyOTP() {
                 inputMode="numeric"
                 pattern="[0-9]*"
                 value={OTPinput[index] || ''}
-                className="w-12 h-12 text-center text-xl border border-gray-300 rounded-md bg-black/5 text-black focus:outline-indigo-500"
+                className="w-11 h-12 text-center text-xl border border-gray-300 rounded-md bg-black/5 text-black focus:outline-indigo-500"
                 onChange={(e) => handleOTPChange(e.target.value, index)}
                 onKeyDown={(e) => handleOTPKeyDown(e, index)}
               />

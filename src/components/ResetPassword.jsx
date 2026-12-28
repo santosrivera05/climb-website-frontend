@@ -11,7 +11,7 @@ const ResetPassword = () => {
     const errRef = useRef();
     const location = useLocation();
 
-    const { email } = location.state || {};
+    const { email, resetToken } = location.state || {};
 
     const [pwd, setPwd] = useState('');
     const [validPwd, setValidPwd] = useState(false);
@@ -38,19 +38,17 @@ const ResetPassword = () => {
     const handleSubmit = async (e) => {
         e.preventDefault();
         const v2 = PWD_REGEX.test(pwd);
-        console.log(email);
         if (!v2) {
             setErrMsg("Invalid Entry");
             return;
         }
         try {
             const response = await axios.post(`${import.meta.env.VITE_BACKEND_URL}/reset-password`,
-                JSON.stringify({ email, pwd}),
+                JSON.stringify({ email, pwd, resetToken }),
                 {
                     headers: { 'Content-Type': 'application/json' }
                 }
             )
-            console.log("Password reset successful");
             setSuccess(true);
             setPwd('');
             setMatchPwd('');

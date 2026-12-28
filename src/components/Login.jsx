@@ -58,7 +58,7 @@ const Login = () => {
             } else if (err.response?.status === 401) {
                 setErrMsg(err.response?.data?.message || 'Incorrect Email or Password');
             } else {
-                setErrMsg('Login Failed');
+                setErrMsg(err.response?.data?.message || 'Login Failed');
             }
             errRef.current.focus();
         }

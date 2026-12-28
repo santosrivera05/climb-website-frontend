@@ -26,11 +26,8 @@ const useAxiosPrivate = () => {
                 const prevRequest = error?.config;
                 if (error?.response?.status === 403 && !prevRequest?.sent) {
                     prevRequest.sent = true;
-                    const response = await refresh();
-                    {/* 
-                        could add a setData here
-                        */}
-                    prevRequest.headers['Authorization'] = `Bearer ${response.data.accessToken}`;
+                    const accessToken = await refresh();
+                    prevRequest.headers['Authorization'] = `Bearer ${accessToken}`;
                     return axiosPrivate(prevRequest);
                 }
                 return Promise.reject(error);
